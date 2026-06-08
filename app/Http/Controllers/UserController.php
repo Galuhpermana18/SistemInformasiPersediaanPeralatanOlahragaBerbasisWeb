@@ -14,6 +14,7 @@ class UserController extends Controller
      */
     public function index()
     {
+        // Mengambil semua user terbaru untuk ditampilkan pada tabel manajemen user.
         $users = User::latest()->get();
 
         return view('users.index', compact('users'));
@@ -32,6 +33,7 @@ class UserController extends Controller
      */
     public function store(Request $request)
     {
+        // Validasi input user baru, termasuk role dan konfirmasi password.
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:150', 'unique:users,email'],
@@ -39,8 +41,10 @@ class UserController extends Controller
             'password' => ['required', 'string', 'min:6', 'confirmed'],
         ]);
 
+        // Password wajib di-hash agar tidak tersimpan sebagai teks asli di database.
         $validated['password'] = Hash::make($validated['password']);
 
+        // Menyimpan user baru setelah data valid dan password sudah di-hash.
         User::create($validated);
 
         return redirect()->route('users.index')->with('success', 'User berhasil ditambahkan.');
@@ -67,6 +71,7 @@ class UserController extends Controller
      */
     public function update(Request $request, User $user)
     {
+        // Validasi update user, email unik tetapi mengabaikan user yang sedang diedit.
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:150', Rule::unique('users', 'email')->ignore($user)],
@@ -74,12 +79,15 @@ class UserController extends Controller
             'password' => ['nullable', 'string', 'min:6', 'confirmed'],
         ]);
 
+        // Jika password diisi, password baru di-hash sebelum disimpan.
         if (! empty($validated['password'])) {
             $validated['password'] = Hash::make($validated['password']);
         } else {
+            // Jika password kosong, password lama tetap dipakai dan tidak diupdate.
             unset($validated['password']);
         }
 
+        // Memperbarui data user setelah validasi selesai.
         $user->update($validated);
 
         return redirect()->route('users.index')->with('success', 'User berhasil diperbarui.');
@@ -90,10 +98,12 @@ class UserController extends Controller
      */
     public function destroy(User $user)
     {
+        // Logic hapus user: akun yang sedang login tidak boleh menghapus dirinya sendiri.
         if ($user->id === auth()->id()) {
             return back()->with('error', 'Akun yang sedang login tidak dapat dihapus.');
         }
 
+        // User lain boleh dihapus oleh admin.
         $user->delete();
 
         return redirect()->route('users.index')->with('success', 'User berhasil dihapus.');

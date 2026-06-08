@@ -20,17 +20,21 @@ class AuthController extends Controller
      */
     public function login(Request $request)
     {
+        // Validasi input login sebelum mencocokkan data user.
         $credentials = $request->validate([
             'email' => ['required', 'email'],
             'password' => ['required'],
         ]);
 
+        // Logic autentikasi: mengecek email dan password ke tabel users.
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
+            // Regenerate session untuk keamanan setelah login berhasil.
             $request->session()->regenerate();
 
             return redirect()->intended(route('dashboard'))->with('success', 'Login berhasil. Selamat datang!');
         }
 
+        // Jika login gagal, kembalikan user ke form login dengan pesan error.
         return back()->withErrors([
             'email' => 'Email atau password tidak sesuai.',
         ])->onlyInput('email');
@@ -41,8 +45,13 @@ class AuthController extends Controller
      */
     public function logout(Request $request)
     {
+        // Menghapus status login user.
         Auth::logout();
+
+        // Menghapus session lama agar tidak bisa dipakai kembali.
         $request->session()->invalidate();
+
+        // Membuat token CSRF baru setelah logout.
         $request->session()->regenerateToken();
 
         return redirect()->route('login')->with('success', 'Logout berhasil.');

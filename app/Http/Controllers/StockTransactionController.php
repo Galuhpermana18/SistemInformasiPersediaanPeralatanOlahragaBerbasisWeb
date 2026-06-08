@@ -48,7 +48,7 @@ class StockTransactionController extends Controller
         try {
             // Transaction memastikan update stok dan simpan riwayat berhasil bersama-sama.
             DB::transaction(function () use ($validated) {
-                // Lock data produk agar stok tidak bentrok saat ada transaksi bersamaan.
+                // Lock data produk agar stok tidak bentrok saat ada transaksi bersamaan (saat update stok produk dan simpan riwayat transaksi).
                 $product = Product::lockForUpdate()->findOrFail($validated['product_id']);
 
                 // Pengecekan ulang di dalam transaction untuk mencegah stok minus.
@@ -64,7 +64,7 @@ class StockTransactionController extends Controller
                     ? $stockBefore + $validated['quantity']
                     : $stockBefore - $validated['quantity'];
 
-                // Memperbarui stok produk sesuai hasil transaksi.
+                // Memperbarui stok produk sesuai hasil transaksi (menjadi stok akhir).
                 $product->stock = $stockAfter;
                 $product->save();
 

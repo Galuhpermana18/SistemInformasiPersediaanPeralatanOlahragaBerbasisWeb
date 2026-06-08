@@ -5,9 +5,6 @@
 @section('content')
 <div class="d-flex align-items-center justify-content-between mb-3">
     <h1 class="page-title">Laporan Stok</h1>
-    {{-- Tombol cetak laporan sementara dinonaktifkan.
-    <button type="button" onclick="window.print()" class="btn btn-outline-dark no-print"><i class="bi bi-printer me-1"></i> Cetak</button>
-    --}}
 </div>
 
 <div class="card table-card mb-3 no-print">

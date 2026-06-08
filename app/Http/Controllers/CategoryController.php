@@ -13,6 +13,7 @@ class CategoryController extends Controller
      */
     public function index()
     {
+        // Mengambil kategori beserta jumlah produk pada setiap kategori.
         $categories = Category::withCount('products')->latest()->get();
 
         return view('categories.index', compact('categories'));
@@ -31,8 +32,10 @@ class CategoryController extends Controller
      */
     public function store(Request $request)
     {
+        // Mengubah kode kategori menjadi huruf kapital sebelum divalidasi.
         $request->merge(['code' => strtoupper((string) $request->input('code'))]);
 
+        // Validasi input kategori agar kode dan nama tidak kosong serta tidak duplikat.
         $validated = $request->validate([
             'code' => ['required', 'string', 'size:3', 'regex:/^[A-Z]{3}$/', 'unique:categories,code'],
             'name' => ['required', 'string', 'max:100', 'unique:categories,name'],
@@ -43,6 +46,7 @@ class CategoryController extends Controller
             'code.unique' => 'Kode kategori sudah digunakan.',
         ]);
 
+        // Menyimpan kategori baru setelah lolos validasi.
         Category::create($validated);
 
         return redirect()->route('categories.index')->with('success', 'Kategori berhasil ditambahkan.');
@@ -69,8 +73,10 @@ class CategoryController extends Controller
      */
     public function update(Request $request, Category $category)
     {
+        // Mengubah kode kategori menjadi huruf kapital sebelum update.
         $request->merge(['code' => strtoupper((string) $request->input('code'))]);
 
+        // Validasi update kategori, tetapi mengabaikan kategori yang sedang diedit.
         $validated = $request->validate([
             'code' => ['required', 'string', 'size:3', 'regex:/^[A-Z]{3}$/', Rule::unique('categories', 'code')->ignore($category)],
             'name' => ['required', 'string', 'max:100', Rule::unique('categories', 'name')->ignore($category)],
@@ -81,6 +87,7 @@ class CategoryController extends Controller
             'code.unique' => 'Kode kategori sudah digunakan.',
         ]);
 
+        // Memperbarui data kategori setelah validasi berhasil.
         $category->update($validated);
 
         return redirect()->route('categories.index')->with('success', 'Kategori berhasil diperbarui.');
@@ -91,10 +98,12 @@ class CategoryController extends Controller
      */
     public function destroy(Category $category)
     {
+        // Logic hapus kategori: kategori tidak boleh dihapus jika masih ada produk yang stoknya tersedia.
         if ($category->products()->where('stock', '>', 0)->exists()) {
             return back()->with('error', 'Kategori tidak bisa dihapus karena masih ada produk yang memiliki stok.');
         }
 
+        // Kategori boleh dihapus jika tidak ada produk dengan stok tersedia.
         $category->delete();
 
         return redirect()->route('categories.index')->with('success', 'Kategori berhasil dihapus.');
