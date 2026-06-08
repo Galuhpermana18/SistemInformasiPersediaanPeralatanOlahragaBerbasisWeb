@@ -26,6 +26,7 @@ class StockTransactionController extends Controller
      */
     public function store(Request $request)
     {
+        // Validasi input dari form transaksi sebelum diproses ke database.
         $validated = $request->validate([
             'product_id' => ['required', 'exists:products,id'],
             'type' => ['required', Rule::in(['in', 'out'])],
@@ -34,8 +35,10 @@ class StockTransactionController extends Controller
             'note' => ['nullable', 'string'],
         ]);
 
+        // Mengambil stok produk saat ini untuk pengecekan awal.
         $currentProduct = Product::findOrFail($validated['product_id']);
 
+        // Logic validasi stok keluar: jumlah keluar tidak boleh melebihi stok tersedia.
         if ($validated['type'] === 'out' && $validated['quantity'] > $currentProduct->stock) {
             return back()
                 ->withInput()
@@ -43,21 +46,29 @@ class StockTransactionController extends Controller
         }
 
         try {
+            // Transaction memastikan update stok dan simpan riwayat berhasil bersama-sama.
             DB::transaction(function () use ($validated) {
+                // Lock data produk agar stok tidak bentrok saat ada transaksi bersamaan.
                 $product = Product::lockForUpdate()->findOrFail($validated['product_id']);
 
+                // Pengecekan ulang di dalam transaction untuk mencegah stok minus.
                 if ($validated['type'] === 'out' && $validated['quantity'] > $product->stock) {
                     throw new \RuntimeException('Stok tidak mencukupi. Jumlah keluar melebihi stok tersedia.');
                 }
 
+                // Menyimpan stok awal sebelum transaksi dilakukan.
                 $stockBefore = $product->stock;
+
+                // Logic perhitungan stok akhir: stok masuk menambah, stok keluar mengurangi.
                 $stockAfter = $validated['type'] === 'in'
                     ? $stockBefore + $validated['quantity']
                     : $stockBefore - $validated['quantity'];
 
+                // Memperbarui stok produk sesuai hasil transaksi.
                 $product->stock = $stockAfter;
                 $product->save();
 
+                // Menyimpan riwayat transaksi lengkap dengan user, stok awal, dan stok akhir.
                 StockTransaction::create($validated + [
                     'user_id' => auth()->id(),
                     'stock_before' => $stockBefore,
@@ -65,6 +76,7 @@ class StockTransactionController extends Controller
                 ]);
             });
         } catch (\RuntimeException $exception) {
+            // Jika validasi di dalam transaction gagal, kembalikan user dengan pesan error.
             return back()->withInput()->with('error', $exception->getMessage());
         }
 

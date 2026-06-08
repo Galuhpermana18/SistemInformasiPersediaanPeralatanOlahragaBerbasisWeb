@@ -69,7 +69,10 @@
 </head>
 <body>
 @php
+    // Mengambil role user login untuk menentukan menu yang boleh tampil.
     $role = auth()->user()->role ?? null;
+
+    // Struktur menu sidebar. Key "show" menentukan menu tampil untuk role tertentu.
     $nav = [
         [
             'section' => 'Utama',
@@ -80,7 +83,9 @@
         [
             'section' => 'Master Data',
             'items' => [
+                // Kategori dan manajemen user hanya untuk admin.
                 ['label' => 'Kategori Produk', 'icon' => 'bi-tags', 'route' => 'categories.index', 'show' => $role === 'admin'],
+                // Daftar produk boleh dilihat semua role yang sudah login.
                 ['label' => 'Daftar Produk', 'icon' => 'bi-box-seam', 'route' => 'products.index', 'show' => true],
                 ['label' => 'Manajemen User', 'icon' => 'bi-people', 'route' => 'users.index', 'show' => $role === 'admin'],
             ],
@@ -88,7 +93,9 @@
         [
             'section' => 'Persediaan',
             'items' => [
+                // Transaksi stok hanya untuk admin dan staff.
                 ['label' => 'Transaksi Stok', 'icon' => 'bi-arrow-left-right', 'route' => 'stock.index', 'show' => in_array($role, ['admin', 'staff'], true)],
+                // Laporan stok hanya untuk admin dan owner.
                 ['label' => 'Laporan Stok', 'icon' => 'bi-clipboard-data', 'route' => 'reports.index', 'show' => in_array($role, ['admin', 'owner'], true)],
             ],
         ],
@@ -168,11 +175,14 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
 <script>
     $(function () {
+        // DataTables standar untuk tabel master data.
         $('.datatable').DataTable({
             responsive: true,
             pageLength: 10,
             language: { search: 'Cari:', lengthMenu: 'Tampilkan _MENU_ data', info: 'Menampilkan _START_ - _END_ dari _TOTAL_ data', paginate: { previous: 'Sebelumnya', next: 'Berikutnya' } }
         });
+
+        // DataTables riwayat transaksi: data terbaru tampil di atas dan tabel bisa scroll horizontal.
         $('.datatable-latest').DataTable({
             responsive: false,
             scrollX: true,
@@ -180,6 +190,8 @@
             order: [[0, 'desc']],
             language: { search: 'Cari:', lengthMenu: 'Tampilkan _MENU_ data', info: 'Menampilkan _START_ - _END_ dari _TOTAL_ data', paginate: { previous: 'Sebelumnya', next: 'Berikutnya' } }
         });
+
+        // DataTables laporan: memiliki tombol export Copy Clipboard, CSV, dan PDF.
         $('.datatable-export').DataTable({
             responsive: true,
             pageLength: 10,
@@ -195,16 +207,19 @@
                 },
                 buttons: [
                     {
+                        // Menyalin data tabel yang terlihat ke clipboard.
                         extend: 'copy',
                         text: '<i class="bi bi-clipboard me-1"></i> Copy Clipboard',
                         exportOptions: { columns: ':visible', stripHtml: true }
                     },
                     {
+                        // Mengunduh data tabel yang terlihat dalam format CSV.
                         extend: 'csv',
                         text: '<i class="bi bi-filetype-csv me-1"></i> CSV',
                         exportOptions: { columns: ':visible', stripHtml: true }
                     },
                     {
+                        // Mengunduh data tabel yang terlihat dalam format PDF landscape A4.
                         extend: 'pdfHtml5',
                         text: '<i class="bi bi-file-earmark-pdf me-1"></i> PDF',
                         orientation: 'landscape',
